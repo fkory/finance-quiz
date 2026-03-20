@@ -312,6 +312,97 @@ body {
   .header { padding-top: calc(16px + env(safe-area-inset-top)); }
   .screen { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
 }
+
+/* ===== Learning Mode ===== */
+.mode-card {
+  background: var(--bg-secondary); border-radius: var(--radius);
+  padding: 20px; cursor: pointer; border: 1px solid var(--border);
+  transition: transform 0.15s, border-color 0.2s; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 16px;
+}
+.mode-card:active { transform: scale(0.98); }
+.mode-card:hover { border-color: var(--accent-dim); }
+.mode-icon { font-size: 32px; min-width: 40px; text-align: center; }
+.mode-info { flex: 1; }
+.mode-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.mode-sub { font-size: 13px; color: var(--text-secondary); }
+.mode-recommend {
+  font-size: 12px; color: var(--warning); margin-top: 6px;
+  padding: 4px 10px; background: rgba(255,167,38,0.1); border-radius: 8px;
+  display: inline-block;
+}
+
+.lesson-item {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--bg-secondary); padding: 14px 16px;
+  border-radius: var(--radius); border: 1px solid var(--border);
+  cursor: pointer; margin-bottom: 8px; transition: border-color 0.2s;
+}
+.lesson-item:hover { border-color: var(--accent-dim); }
+.lesson-item:active { transform: scale(0.98); }
+.lesson-status { font-size: 18px; min-width: 24px; text-align: center; }
+.lesson-status.done { color: var(--success); }
+.lesson-status.current { color: var(--accent); }
+.lesson-status.locked { color: var(--text-muted); }
+.lesson-info { flex: 1; }
+.lesson-title { font-size: 15px; font-weight: 600; }
+.lesson-tags { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.lesson-body { flex: 1; overflow-y: auto; }
+.lesson-section {
+  background: var(--bg-secondary); border-radius: var(--radius);
+  padding: 18px; border: 1px solid var(--border); margin-bottom: 14px;
+}
+.section-text { font-size: 15px; line-height: 1.9; color: var(--text-primary); }
+.section-keypoint {
+  border-left: 4px solid var(--accent); padding: 14px 16px;
+  background: rgba(79,195,247,0.08); border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: 15px; font-weight: 600; line-height: 1.7;
+}
+.section-diagram {
+  font-family: var(--font-mono); font-size: 13px; line-height: 1.6;
+  white-space: pre; overflow-x: auto; padding: 14px;
+  background: var(--bg-primary); border-radius: 8px;
+}
+.section-caption { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 6px; }
+.section-example {
+  background: rgba(102,187,106,0.08); border-left: 4px solid var(--success);
+  padding: 14px 16px; border-radius: 0 var(--radius) var(--radius) 0;
+}
+.section-example-label { font-size: 12px; color: var(--success); font-weight: 700; margin-bottom: 6px; }
+.section-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.section-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.section-table th {
+  background: var(--bg-card); padding: 8px 12px; text-align: left;
+  border-bottom: 2px solid var(--border); font-weight: 700; white-space: nowrap;
+}
+.section-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.section-label { font-size: 12px; color: var(--accent); font-weight: 700; margin-bottom: 8px; }
+
+.lesson-nav {
+  display: flex; gap: 10px; padding: 16px 0;
+  border-top: 1px solid var(--border); margin-top: 8px;
+}
+.lesson-nav-btn {
+  flex: 1; padding: 14px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--bg-secondary);
+  color: var(--text-primary); font-size: 15px; font-weight: 600;
+  cursor: pointer; text-align: center;
+}
+.lesson-nav-btn.primary { background: var(--accent); color: #000; border: none; }
+.lesson-nav-btn:disabled { opacity: 0.3; cursor: default; }
+.lesson-practice-btn {
+  width: 100%; padding: 14px; border-radius: var(--radius);
+  border: 1px dashed var(--accent-dim); background: transparent;
+  color: var(--accent); font-size: 14px; font-weight: 600;
+  cursor: pointer; margin-top: 8px; text-align: center;
+}
+.lesson-link-hint {
+  font-size: 13px; color: var(--accent); cursor: pointer;
+  margin-top: 8px; padding: 8px 12px; border-radius: 8px;
+  background: rgba(79,195,247,0.08); display: inline-block;
+}
+.lesson-link-hint:hover { text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -355,6 +446,9 @@ body {
     <div id="quizContent"></div>
   </div>
 
+  <div class="screen" id="modeScreen"></div>
+  <div class="screen" id="lessonListScreen"></div>
+  <div class="screen" id="lessonScreen"></div>
   <div class="screen" id="summaryScreen"></div>
   <div class="screen" id="dashScreen"></div>
 </div>
@@ -365,11 +459,11 @@ body {
 // ===== Constants & State =====
 const APP_KEY = 'finance_quiz_v1';
 const MODULES = [
-  { id: 1, title: 'Module 1', titleJa: '\u8CA1\u52D9\u8AF8\u8868\u306E\u57FA\u790E', desc: 'BS / PL / CF \u306E\u69CB\u9020\u3068\u8AAD\u307F\u65B9', file: 'module1_financial_statements.json' },
-  { id: 2, title: 'Module 2', titleJa: '\u8CA1\u52D9\u6307\u6A19\u30DE\u30B9\u30BF\u30FC', desc: 'ROE, PER, PBR, \u81EA\u5DF1\u8CC7\u672C\u6BD4\u7387 etc.', file: 'module2_financial_ratios.json' },
-  { id: 3, title: 'Module 3', titleJa: '\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u7406\u8AD6', desc: 'CAPM, WACC, \u30BF\u30FC\u30DF\u30CA\u30EB\u6210\u9577\u7387', file: 'module3_valuation_theory.json' },
-  { id: 4, title: 'Module 4', titleJa: '22\u306E\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u30E2\u30C7\u30EB', desc: 'EPV, DCF, Graham, Piotroski etc.', file: 'module4_valuation_models.json' },
-  { id: 5, title: 'Module 5', titleJa: '\u5B9F\u8DF5\u6F14\u7FD2', desc: '\u5B9F\u30C7\u30FC\u30BF\u304B\u3089\u7406\u8AD6\u682A\u4FA1\u3092\u7B97\u51FA', file: 'module5_applied_exercises.json' }
+  { id: 1, title: 'Module 1', titleJa: '\u8CA1\u52D9\u8AF8\u8868\u306E\u57FA\u790E', desc: 'BS / PL / CF \u306E\u69CB\u9020\u3068\u8AAD\u307F\u65B9', file: 'module1_financial_statements.json', lessonFile: 'module1_lessons.json' },
+  { id: 2, title: 'Module 2', titleJa: '\u8CA1\u52D9\u6307\u6A19\u30DE\u30B9\u30BF\u30FC', desc: 'ROE, PER, PBR, \u81EA\u5DF1\u8CC7\u672C\u6BD4\u7387 etc.', file: 'module2_financial_ratios.json', lessonFile: 'module2_lessons.json' },
+  { id: 3, title: 'Module 3', titleJa: '\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u7406\u8AD6', desc: 'CAPM, WACC, \u30BF\u30FC\u30DF\u30CA\u30EB\u6210\u9577\u7387', file: 'module3_valuation_theory.json', lessonFile: 'module3_lessons.json' },
+  { id: 4, title: 'Module 4', titleJa: '22\u306E\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u30E2\u30C7\u30EB', desc: 'EPV, DCF, Graham, Piotroski etc.', file: 'module4_valuation_models.json', lessonFile: 'module4_lessons.json' },
+  { id: 5, title: 'Module 5', titleJa: '\u5B9F\u8DF5\u6F14\u7FD2', desc: '\u5B9F\u30C7\u30FC\u30BF\u304B\u3089\u7406\u8AD6\u682A\u4FA1\u3092\u7B97\u51FA', file: 'module5_applied_exercises.json', lessonFile: 'module5_lessons.json' }
 ];
 
 const TYPE_LABELS = {
@@ -382,10 +476,12 @@ const TYPE_LABELS = {
 
 let state = loadState();
 let questionBank = {};
+let lessonBank = {};
 let currentQuiz = null;
+let currentLesson = null;
 
 function defaultState() {
-  return { streak: 0, lastStudyDate: null, history: [], srs: {} };
+  return { streak: 0, lastStudyDate: null, history: [], srs: {}, learn: {} };
 }
 function loadState() {
   try {
@@ -442,6 +538,62 @@ async function loadAllModules() {
   await Promise.all(MODULES.map(m => loadModule(m.id)));
 }
 
+// ===== Load Lessons =====
+async function loadLessons(moduleId) {
+  var mod = MODULES.find(function(m) { return m.id === moduleId; });
+  if (!mod || !mod.lessonFile || lessonBank[moduleId]) return lessonBank[moduleId] || [];
+  try {
+    var resp = await fetch('lessons/' + mod.lessonFile);
+    var data = await resp.json();
+    lessonBank[moduleId] = data.lessons || [];
+    return lessonBank[moduleId];
+  } catch (e) { console.error('Failed to load lessons for module ' + moduleId, e); return []; }
+}
+async function loadAllLessons() {
+  await Promise.all(MODULES.map(function(m) { return loadLessons(m.id); }));
+}
+
+// ===== Lesson Progress =====
+function getLessonProgress(moduleId) {
+  var lessons = lessonBank[moduleId] || [];
+  var completed = lessons.filter(function(l) { return state.learn[l.id] && state.learn[l.id].completed; }).length;
+  return { completed: completed, total: lessons.length };
+}
+function markLessonComplete(lessonId) {
+  var today = new Date().toISOString().slice(0, 10);
+  state.learn[lessonId] = { completed: true, lastRead: today };
+  updateStreak();
+  saveState();
+}
+function isLessonComplete(lessonId) {
+  return state.learn[lessonId] && state.learn[lessonId].completed;
+}
+
+// ===== Lesson <-> Quiz Link =====
+function findLessonForQuestion(qid) {
+  var allQs = [];
+  Object.values(questionBank).forEach(function(qs) { allQs = allQs.concat(qs); });
+  var q = allQs.find(function(q) { return q.id === qid; });
+  if (q && q.lesson_link) return q.lesson_link;
+  // Fallback: search lesson quiz_links
+  for (var mid in lessonBank) {
+    var lessons = lessonBank[mid];
+    for (var i = 0; i < lessons.length; i++) {
+      if (lessons[i].quiz_link && lessons[i].quiz_link.indexOf(qid) >= 0) return lessons[i].id;
+    }
+  }
+  return null;
+}
+function findLessonById(lessonId) {
+  for (var mid in lessonBank) {
+    var lessons = lessonBank[mid];
+    for (var i = 0; i < lessons.length; i++) {
+      if (lessons[i].id === lessonId) return { moduleId: parseInt(mid), lessonIndex: i, lesson: lessons[i] };
+    }
+  }
+  return null;
+}
+
 // ===== Safe DOM helpers =====
 function el(tag, attrs, children) {
   const node = document.createElement(tag);
@@ -483,9 +635,17 @@ function showScreen(screenId) {
 
 document.getElementById('backBtn').addEventListener('click', function() {
   if (currentQuiz && document.getElementById('quizScreen').classList.contains('active')) {
-    if (confirm('Are you sure you want to quit this quiz?')) {
+    if (confirm('\u30AF\u30A4\u30BA\u3092\u4E2D\u65AD\u3057\u307E\u3059\u304B\uFF1F')) {
       currentQuiz = null; showScreen('homeScreen'); renderHome();
     }
+  } else if (document.getElementById('lessonScreen').classList.contains('active') && currentLesson) {
+    showScreen('lessonListScreen');
+    renderLessonList(currentLesson.moduleId);
+  } else if (document.getElementById('lessonListScreen').classList.contains('active') && currentLesson) {
+    showScreen('modeScreen');
+    showModePicker(currentLesson.moduleId);
+  } else if (document.getElementById('modeScreen').classList.contains('active')) {
+    showScreen('homeScreen'); renderHome();
   } else { showScreen('homeScreen'); renderHome(); }
 });
 document.getElementById('dashBtn').addEventListener('click', function() { showScreen('dashScreen'); });
@@ -515,7 +675,7 @@ function renderHome() {
     const pct = qs.length > 0 ? Math.round(answered / qs.length * 100) : 0;
     const mastered = qs.filter(function(q) { return state.srs[q.id] && state.srs[q.id].interval >= 21; }).length;
 
-    var card = el('div', { className: 'module-card', onClick: function() { startModule(mod.id); } });
+    var card = el('div', { className: 'module-card', onClick: function() { showModePicker(mod.id); } });
 
     var header = el('div', { className: 'module-header' });
     header.appendChild(el('span', { className: 'module-num' }, 'MODULE ' + mod.id));
@@ -529,19 +689,220 @@ function renderHome() {
     card.appendChild(el('div', { className: 'module-title' }, mod.titleJa));
     card.appendChild(el('div', { className: 'module-desc' }, mod.desc));
 
+    var lp = getLessonProgress(mod.id);
     var pb = el('div', { className: 'progress-bar' });
     var pf = el('div', { className: 'progress-fill' });
-    pf.style.width = pct + '%';
+    pf.style.width = (lp.total > 0 ? Math.round(lp.completed / lp.total * 100) : 0) + '%';
     pb.appendChild(pf);
     card.appendChild(pb);
 
     var ms = el('div', { className: 'module-stats' });
-    ms.appendChild(el('span', {}, answered + '/' + qs.length + ' answered'));
+    ms.appendChild(el('span', {}, lp.completed + '/' + lp.total + ' \u30EC\u30C3\u30B9\u30F3'));
+    ms.appendChild(el('span', {}, answered + '/' + qs.length + ' \u30AF\u30A4\u30BA'));
     ms.appendChild(el('span', {}, mastered + ' mastered'));
     card.appendChild(ms);
 
     list.appendChild(card);
   });
+}
+
+// ===== Mode Picker =====
+async function showModePicker(moduleId) {
+  await Promise.all([loadModule(moduleId), loadLessons(moduleId)]);
+  var mod = MODULES.find(function(m) { return m.id === moduleId; });
+  var screen = document.getElementById('modeScreen');
+  clearEl(screen);
+  currentLesson = { moduleId: moduleId };
+
+  var title = el('div', { style: 'font-size:20px;font-weight:800;margin-bottom:20px;color:var(--accent)' }, mod.titleJa);
+  screen.appendChild(title);
+
+  var desc = el('div', { style: 'font-size:14px;color:var(--text-secondary);margin-bottom:24px;line-height:1.7' }, mod.desc);
+  screen.appendChild(desc);
+
+  // Learn card
+  var lp = getLessonProgress(moduleId);
+  var learnCard = el('div', { className: 'mode-card', onClick: function() { renderLessonList(moduleId); } });
+  learnCard.appendChild(el('div', { className: 'mode-icon' }, '\uD83D\uDCD6'));
+  var learnInfo = el('div', { className: 'mode-info' });
+  learnInfo.appendChild(el('div', { className: 'mode-title' }, '\u5B66\u7FD2\u3059\u308B'));
+  learnInfo.appendChild(el('div', { className: 'mode-sub' }, lp.completed + '/' + lp.total + ' \u30EC\u30C3\u30B9\u30F3\u5B8C\u4E86'));
+  if (lp.completed === 0) {
+    learnInfo.appendChild(el('div', { className: 'mode-recommend' }, '\u307E\u305A\u306F\u3053\u3053\u304B\u3089\u59CB\u3081\u307E\u3057\u3087\u3046'));
+  }
+  learnCard.appendChild(learnInfo);
+  screen.appendChild(learnCard);
+
+  // Quiz card
+  var qs = questionBank[moduleId] || [];
+  var answered = qs.filter(function(q) { return !!state.srs[q.id]; }).length;
+  var quizCard = el('div', { className: 'mode-card', onClick: function() { startModule(moduleId); } });
+  quizCard.appendChild(el('div', { className: 'mode-icon' }, '\uD83D\uDCDD'));
+  var quizInfo = el('div', { className: 'mode-info' });
+  quizInfo.appendChild(el('div', { className: 'mode-title' }, '\u30AF\u30A4\u30BA\u306B\u6311\u6226'));
+  quizInfo.appendChild(el('div', { className: 'mode-sub' }, answered + '/' + qs.length + ' \u56DE\u7B54\u6E08\u307F'));
+  if (lp.total > 0 && lp.completed < lp.total) {
+    quizInfo.appendChild(el('div', { className: 'mode-recommend' }, '\u30EC\u30C3\u30B9\u30F3\u3092\u5148\u306B\u8AAD\u3080\u3068\u52B9\u679C\u7684'));
+  }
+  quizCard.appendChild(quizInfo);
+  screen.appendChild(quizCard);
+
+  showScreen('modeScreen');
+  document.getElementById('headerTitle').textContent = mod.titleJa;
+}
+
+// ===== Lesson List =====
+function renderLessonList(moduleId) {
+  var lessons = lessonBank[moduleId] || [];
+  var mod = MODULES.find(function(m) { return m.id === moduleId; });
+  var screen = document.getElementById('lessonListScreen');
+  clearEl(screen);
+  currentLesson = { moduleId: moduleId };
+
+  var lp = getLessonProgress(moduleId);
+  var progText = el('div', { style: 'font-size:14px;color:var(--text-secondary);margin-bottom:16px' },
+    '\u30EC\u30C3\u30B9\u30F3\u9032\u6357: ' + lp.completed + '/' + lp.total);
+  screen.appendChild(progText);
+
+  var pb = el('div', { className: 'progress-bar', style: 'margin-bottom:20px' });
+  var pf = el('div', { className: 'progress-fill' });
+  pf.style.width = (lp.total > 0 ? Math.round(lp.completed / lp.total * 100) : 0) + '%';
+  pb.appendChild(pf);
+  screen.appendChild(pb);
+
+  var listDiv = el('div');
+  lessons.forEach(function(lesson, idx) {
+    var done = isLessonComplete(lesson.id);
+    var isNext = !done && (idx === 0 || isLessonComplete(lessons[idx - 1].id));
+    var item = el('div', { className: 'lesson-item', onClick: function() { renderLesson(moduleId, idx); } });
+
+    var statusEl = el('div', { className: 'lesson-status' + (done ? ' done' : isNext ? ' current' : ' locked') });
+    statusEl.textContent = done ? '\u2713' : isNext ? '\u25CF' : '\u25CB';
+    item.appendChild(statusEl);
+
+    var info = el('div', { className: 'lesson-info' });
+    info.appendChild(el('div', { className: 'lesson-title' }, (idx + 1) + '. ' + lesson.title));
+    if (lesson.tags) {
+      info.appendChild(el('div', { className: 'lesson-tags' }, lesson.tags.join(' \u30FB ')));
+    }
+    item.appendChild(info);
+    listDiv.appendChild(item);
+  });
+  screen.appendChild(listDiv);
+
+  showScreen('lessonListScreen');
+  document.getElementById('headerTitle').textContent = mod.titleJa;
+}
+
+// ===== Lesson Viewer =====
+function renderLesson(moduleId, lessonIndex) {
+  var lessons = lessonBank[moduleId] || [];
+  var lesson = lessons[lessonIndex];
+  if (!lesson) return;
+  currentLesson = { moduleId: moduleId, lessonIndex: lessonIndex, lessonId: lesson.id };
+
+  var screen = document.getElementById('lessonScreen');
+  clearEl(screen);
+
+  // Title
+  var titleEl = el('div', { style: 'font-size:18px;font-weight:800;margin-bottom:4px;color:var(--accent)' }, lesson.title);
+  screen.appendChild(titleEl);
+  var counter = el('div', { style: 'font-size:12px;color:var(--text-muted);margin-bottom:16px' },
+    'Lesson ' + (lessonIndex + 1) + '/' + lessons.length);
+  screen.appendChild(counter);
+
+  // Sections
+  var body = el('div', { className: 'lesson-body' });
+  lesson.sections.forEach(function(sec) {
+    var card = el('div', { className: 'lesson-section fade-in' });
+    if (sec.type === 'text') {
+      var p = el('div', { className: 'section-text' });
+      p.textContent = sec.content;
+      card.appendChild(p);
+    } else if (sec.type === 'keypoint') {
+      var kp = el('div', { className: 'section-keypoint' });
+      kp.textContent = sec.content;
+      card.appendChild(kp);
+    } else if (sec.type === 'formula') {
+      if (sec.label) card.appendChild(el('div', { className: 'section-label' }, sec.label));
+      var fd = el('div', { className: 'formula-display' });
+      fd.textContent = sec.content;
+      card.appendChild(fd);
+    } else if (sec.type === 'diagram') {
+      var dg = el('div', { className: 'section-diagram' });
+      dg.textContent = sec.content;
+      card.appendChild(dg);
+      if (sec.caption) card.appendChild(el('div', { className: 'section-caption' }, sec.caption));
+    } else if (sec.type === 'example') {
+      var ex = el('div', { className: 'section-example' });
+      if (sec.label) ex.appendChild(el('div', { className: 'section-example-label' }, sec.label));
+      var exText = el('div', { className: 'section-text' });
+      exText.textContent = sec.content;
+      ex.appendChild(exText);
+      card.appendChild(ex);
+    } else if (sec.type === 'table') {
+      if (sec.caption) card.appendChild(el('div', { className: 'section-label' }, sec.caption));
+      var wrap = el('div', { className: 'section-table-wrap' });
+      var tbl = el('table', { className: 'section-table' });
+      if (sec.headers) {
+        var thead = el('thead');
+        var tr = el('tr');
+        sec.headers.forEach(function(h) { tr.appendChild(el('th', {}, h)); });
+        thead.appendChild(tr);
+        tbl.appendChild(thead);
+      }
+      if (sec.rows) {
+        var tbody = el('tbody');
+        sec.rows.forEach(function(row) {
+          var tr = el('tr');
+          row.forEach(function(cell) { tr.appendChild(el('td', {}, String(cell))); });
+          tbody.appendChild(tr);
+        });
+        tbl.appendChild(tbody);
+      }
+      wrap.appendChild(tbl);
+      card.appendChild(wrap);
+    }
+    body.appendChild(card);
+  });
+  screen.appendChild(body);
+
+  // Navigation
+  var nav = el('div', { className: 'lesson-nav' });
+  var prevBtn = el('button', { className: 'lesson-nav-btn', disabled: lessonIndex === 0 ? 'disabled' : null,
+    onClick: function() { renderLesson(moduleId, lessonIndex - 1); screen.scrollTo(0, 0); } }, '\u2190 \u524D\u3078');
+  var nextBtn = el('button', { className: 'lesson-nav-btn primary',
+    onClick: function() {
+      markLessonComplete(lesson.id);
+      if (lessonIndex < lessons.length - 1) { renderLesson(moduleId, lessonIndex + 1); screen.scrollTo(0, 0); }
+      else { renderLessonList(moduleId); }
+    } }, lessonIndex < lessons.length - 1 ? '\u6B21\u3078 \u2192' : '\u5B8C\u4E86');
+  nav.appendChild(prevBtn);
+  nav.appendChild(nextBtn);
+  screen.appendChild(nav);
+
+  // Practice quiz button
+  if (lesson.quiz_link && lesson.quiz_link.length > 0) {
+    var practiceBtn = el('button', { className: 'lesson-practice-btn',
+      onClick: function() { startPracticeQuiz(moduleId, lesson.quiz_link, lesson.id); }
+    }, '\u7DF4\u7FD2\u30AF\u30A4\u30BA\uFF08' + lesson.quiz_link.length + '\u554F\uFF09');
+    screen.appendChild(practiceBtn);
+  }
+
+  showScreen('lessonScreen');
+  document.getElementById('headerTitle').textContent = lesson.title;
+  screen.scrollTo(0, 0);
+}
+
+// ===== Practice Quiz (from lesson) =====
+async function startPracticeQuiz(moduleId, questionIds, fromLessonId) {
+  var questions = await loadModule(moduleId);
+  var practiceQs = questions.filter(function(q) { return questionIds.indexOf(q.id) >= 0; });
+  if (practiceQs.length === 0) { alert('\u554F\u984C\u304C\u898B\u3064\u304B\u308A\u307E\u305B\u3093'); return; }
+  currentQuiz = { moduleId: moduleId, questions: practiceQs, index: 0, results: [], fromLessonId: fromLessonId };
+  showScreen('quizScreen');
+  document.getElementById('headerTitle').textContent = '\u7DF4\u7FD2\u30AF\u30A4\u30BA';
+  renderQuestion();
 }
 
 // ===== Start Quiz =====
@@ -608,6 +969,15 @@ function renderQuestion() {
     var hintBtn = el('button', { className: 'hint-btn', onClick: function() { hintText.style.display = 'block'; hintBtn.style.display = 'none'; } }, 'Hint');
     card.appendChild(hintBtn);
     card.appendChild(hintText);
+  }
+  // Show lesson hint if not yet studied
+  var lessonId = findLessonForQuestion(q.id);
+  if (lessonId && !isLessonComplete(lessonId)) {
+    var lessonHint = el('div', { className: 'lesson-link-hint', onClick: function() {
+      var info = findLessonById(lessonId);
+      if (info) renderLesson(info.moduleId, info.lessonIndex);
+    } }, '\uD83D\uDCD6 \u95A2\u9023\u30EC\u30C3\u30B9\u30F3\u304C\u3042\u308A\u307E\u3059');
+    card.appendChild(lessonHint);
   }
   content.appendChild(card);
 
@@ -827,6 +1197,19 @@ function showResult(container, correct, q, userAnswer) {
       resultCard.appendChild(ya2);
     }
   }
+  // Add "learn this topic" link on incorrect answers
+  if (correct === false) {
+    var qLessonId = findLessonForQuestion(q.id);
+    if (qLessonId) {
+      var learnLink = el('div', { className: 'lesson-link-hint', style: 'margin-top:12px',
+        onClick: function() {
+          var info = findLessonById(qLessonId);
+          if (info) renderLesson(info.moduleId, info.lessonIndex);
+        }
+      }, '\uD83D\uDCD6 \u3053\u306E\u30C8\u30D4\u30C3\u30AF\u3092\u5B66\u7FD2\u3059\u308B \u2192');
+      resultCard.appendChild(learnLink);
+    }
+  }
   container.appendChild(resultCard);
 
   var ratingGroup = el('div', { className: 'rating-group' });
@@ -899,6 +1282,15 @@ function showSummary() {
   screen.appendChild(card);
 
   var actions = el('div', { className: 'summary-actions fade-in' });
+  var fromLesson = currentQuiz.fromLessonId;
+  if (fromLesson) {
+    var backToLesson = el('button', { className: 'action-btn primary', onClick: function() {
+      var info = findLessonById(fromLesson);
+      if (info) renderLesson(info.moduleId, info.lessonIndex);
+      else { showScreen('homeScreen'); renderHome(); }
+    } }, '\u30EC\u30C3\u30B9\u30F3\u306B\u623B\u308B');
+    actions.appendChild(backToLesson);
+  }
   var newSetBtn = el('button', { className: 'action-btn', onClick: function() { startModule(currentQuiz.moduleId); } }, 'New set');
   var homeBtn = el('button', { className: 'action-btn', onClick: function() { currentQuiz = null; showScreen('homeScreen'); renderHome(); } }, 'Home');
   actions.appendChild(newSetBtn);
@@ -915,9 +1307,23 @@ function renderDashboard() {
   var screen = document.getElementById('dashScreen');
   clearEl(screen);
 
-  // Module progress
+  // Learning progress
+  var sec0 = el('div', { className: 'dash-section fade-in' });
+  sec0.appendChild(el('div', { className: 'dash-title' }, 'Learning Progress'));
+  var lList = el('div', { className: 'history-list' });
+  MODULES.forEach(function(mod) {
+    var lp = getLessonProgress(mod.id);
+    var item = el('div', { className: 'history-item' });
+    item.appendChild(el('span', {}, 'M' + mod.id + ': ' + mod.titleJa));
+    item.appendChild(el('span', { className: 'history-score' }, lp.completed + '/' + lp.total));
+    lList.appendChild(item);
+  });
+  sec0.appendChild(lList);
+  screen.appendChild(sec0);
+
+  // Quiz progress
   var sec1 = el('div', { className: 'dash-section fade-in' });
-  sec1.appendChild(el('div', { className: 'dash-title' }, 'Module Progress'));
+  sec1.appendChild(el('div', { className: 'dash-title' }, 'Quiz Progress'));
   var mList = el('div', { className: 'history-list' });
   MODULES.forEach(function(mod) {
     var qs = questionBank[mod.id] || [];
@@ -979,7 +1385,7 @@ if ('serviceWorker' in navigator) {
 
 // ===== Init =====
 (async function init() {
-  await loadAllModules();
+  await Promise.all([loadAllModules(), loadAllLessons()]);
   renderHome();
 })();
 </script>

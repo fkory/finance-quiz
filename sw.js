@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finance-quiz-v2';
+const CACHE_NAME = 'finance-quiz-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,12 @@ const ASSETS = [
   './questions/module2_financial_ratios.json',
   './questions/module3_valuation_theory.json',
   './questions/module4_valuation_models.json',
-  './questions/module5_applied_exercises.json'
+  './questions/module5_applied_exercises.json',
+  './lessons/module1_lessons.json',
+  './lessons/module2_lessons.json',
+  './lessons/module3_lessons.json',
+  './lessons/module4_lessons.json',
+  './lessons/module5_lessons.json'
 ];
 
 self.addEventListener('install', event => {
