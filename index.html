@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>Finance Quiz</title>
+<style>
+:root {
+  --bg-primary: #1a1a2e;
+  --bg-secondary: #16213e;
+  --bg-card: #0f3460;
+  --bg-input: #1a1a3e;
+  --text-primary: #e0e0e0;
+  --text-secondary: #a0a0b0;
+  --text-muted: #707080;
+  --accent: #4fc3f7;
+  --accent-dim: #2a7aa8;
+  --success: #66bb6a;
+  --error: #ef5350;
+  --warning: #ffa726;
+  --border: #2a2a4e;
+  --radius: 12px;
+  --font-mono: 'Courier New', Consolas, monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', sans-serif;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  padding: 16px 20px;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.header h1 {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--accent);
+  flex: 1;
+}
+.header-btn {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background 0.2s;
+}
+.header-btn:hover { background: var(--bg-card); }
+
+.screen { display: none; flex: 1; padding: 20px; overflow-y: auto; }
+.screen.active { display: flex; flex-direction: column; }
+
+.streak-banner {
+  background: linear-gradient(135deg, var(--bg-card), var(--bg-secondary));
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 20px;
+  border: 1px solid var(--border);
+}
+.streak-number { font-size: 48px; font-weight: 800; color: var(--accent); }
+.streak-label { font-size: 14px; color: var(--text-secondary); }
+.stats-row { display: flex; gap: 12px; margin-bottom: 20px; }
+.stat-card {
+  flex: 1;
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+  padding: 14px;
+  text-align: center;
+  border: 1px solid var(--border);
+}
+.stat-value { font-size: 22px; font-weight: 700; color: var(--accent); }
+.stat-label { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+.module-list { display: flex; flex-direction: column; gap: 12px; }
+.module-card {
+  background: var(--bg-secondary);
+  border-radius: var(--radius);
+  padding: 16px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  transition: transform 0.15s, border-color 0.2s;
+}
+.module-card:active { transform: scale(0.98); }
+.module-card:hover { border-color: var(--accent-dim); }
+.module-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.module-num { font-size: 12px; color: var(--accent); font-weight: 700; }
+.module-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+.badge-new { background: var(--accent-dim); color: #fff; }
+.badge-progress { background: #5a4a00; color: var(--warning); }
+.badge-done { background: #1b5e20; color: var(--success); }
+.module-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+.module-desc { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+.progress-bar { height: 6px; background: var(--bg-primary); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.4s ease; }
+.module-stats { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px; color: var(--text-muted); }
+
+.review-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  background: linear-gradient(135deg, var(--accent-dim), var(--bg-card));
+  color: #fff; border: none; border-radius: var(--radius);
+  padding: 16px; font-size: 16px; font-weight: 700;
+  cursor: pointer; margin-bottom: 20px; width: 100%;
+  transition: opacity 0.2s;
+}
+.review-btn:hover { opacity: 0.9; }
+.review-btn:disabled { opacity: 0.4; cursor: default; }
+.review-count { background: var(--error); padding: 2px 8px; border-radius: 10px; font-size: 13px; }
+
+.quiz-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.quiz-progress-bar { flex: 1; height: 4px; background: var(--border); border-radius: 2px; }
+.quiz-progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.3s; }
+.quiz-counter { font-size: 13px; color: var(--text-muted); white-space: nowrap; }
+.quiz-type-badge {
+  display: inline-block; font-size: 11px; padding: 3px 10px;
+  border-radius: 10px; background: var(--bg-card); color: var(--accent);
+  margin-bottom: 12px; border: 1px solid var(--border);
+}
+
+.question-card {
+  background: var(--bg-secondary); border-radius: var(--radius);
+  padding: 20px; border: 1px solid var(--border); margin-bottom: 16px;
+}
+.question-text { font-size: 16px; font-weight: 600; line-height: 1.7; margin-bottom: 8px; }
+.question-context {
+  font-size: 13px; color: var(--text-secondary); background: var(--bg-primary);
+  padding: 12px; border-radius: 8px; margin-top: 10px;
+  font-family: var(--font-mono); line-height: 1.8; white-space: pre-wrap;
+}
+.hint-btn {
+  background: none; border: 1px solid var(--border); color: var(--text-secondary);
+  padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; margin-top: 10px;
+}
+.hint-text {
+  font-size: 13px; color: var(--warning); margin-top: 8px;
+  padding: 8px 12px; background: rgba(255,167,38,0.1); border-radius: 8px;
+}
+
+.options-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.option-btn {
+  background: var(--bg-secondary); border: 2px solid var(--border);
+  color: var(--text-primary); padding: 14px 16px; border-radius: var(--radius);
+  font-size: 15px; cursor: pointer; text-align: left;
+  transition: border-color 0.2s, background 0.2s; line-height: 1.5;
+}
+.option-btn:active { background: var(--bg-card); }
+.option-btn.selected { border-color: var(--accent); background: rgba(79,195,247,0.1); }
+.option-btn.correct { border-color: var(--success); background: rgba(102,187,106,0.1); }
+.option-btn.wrong { border-color: var(--error); background: rgba(239,83,80,0.1); }
+.option-btn:disabled { cursor: default; opacity: 0.85; }
+
+.answer-input-group { display: flex; gap: 8px; margin-bottom: 16px; align-items: center; }
+.answer-input {
+  flex: 1; background: var(--bg-input); border: 2px solid var(--border);
+  color: var(--text-primary); padding: 14px 16px; border-radius: var(--radius);
+  font-size: 16px; font-family: var(--font-mono); outline: none;
+  transition: border-color 0.2s;
+}
+.answer-input:focus { border-color: var(--accent); }
+.answer-input.correct { border-color: var(--success); }
+.answer-input.wrong { border-color: var(--error); }
+.answer-unit { font-size: 16px; color: var(--text-secondary); min-width: 30px; }
+
+.tf-buttons { display: flex; gap: 10px; margin-bottom: 12px; }
+.tf-btn {
+  flex: 1; padding: 14px; border-radius: var(--radius); border: 2px solid var(--border);
+  background: var(--bg-secondary); color: var(--text-primary);
+  font-size: 16px; font-weight: 700; cursor: pointer; transition: border-color 0.2s;
+}
+.tf-btn.selected { border-color: var(--accent); }
+.tf-btn.correct { border-color: var(--success); background: rgba(102,187,106,0.1); }
+.tf-btn.wrong { border-color: var(--error); background: rgba(239,83,80,0.1); }
+
+.reason-textarea {
+  width: 100%; min-height: 80px; background: var(--bg-input);
+  border: 2px solid var(--border); color: var(--text-primary);
+  padding: 12px; border-radius: var(--radius); font-size: 14px;
+  font-family: inherit; resize: vertical; outline: none; margin-bottom: 12px;
+}
+.reason-textarea:focus { border-color: var(--accent); }
+
+.formula-display {
+  font-family: var(--font-mono); font-size: 18px; text-align: center;
+  padding: 16px; background: var(--bg-primary); border-radius: 8px;
+  margin-bottom: 16px; line-height: 2; letter-spacing: 1px;
+}
+.blank-input {
+  display: inline-block; width: 80px; text-align: center;
+  padding: 4px 8px; font-size: 16px; border: none;
+  border-bottom: 2px dashed var(--accent); background: transparent;
+  color: var(--accent); font-family: var(--font-mono); outline: none;
+}
+
+.submit-btn {
+  width: 100%; padding: 16px; background: var(--accent); color: #000;
+  border: none; border-radius: var(--radius); font-size: 16px;
+  font-weight: 700; cursor: pointer; transition: opacity 0.2s;
+}
+.submit-btn:hover { opacity: 0.9; }
+.submit-btn:disabled { opacity: 0.3; cursor: default; }
+
+.result-card {
+  background: var(--bg-secondary); border-radius: var(--radius);
+  padding: 20px; border: 1px solid var(--border); margin-bottom: 16px;
+}
+.result-icon { font-size: 40px; text-align: center; margin-bottom: 10px; }
+.result-label { text-align: center; font-size: 18px; font-weight: 700; margin-bottom: 12px; }
+.result-correct { color: var(--success); }
+.result-wrong { color: var(--error); }
+.explanation-box {
+  background: var(--bg-primary); border-radius: 8px; padding: 14px;
+  font-size: 14px; line-height: 1.8; color: var(--text-secondary);
+}
+.your-answer {
+  margin-top: 10px; padding: 10px; background: rgba(79,195,247,0.05);
+  border-radius: 8px; font-size: 13px; color: var(--text-secondary);
+}
+
+.rating-group { display: flex; gap: 8px; margin-top: 16px; }
+.rating-btn {
+  flex: 1; padding: 12px 8px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--bg-secondary);
+  color: var(--text-secondary); font-size: 12px; font-weight: 600;
+  cursor: pointer; text-align: center; transition: border-color 0.2s;
+}
+.rating-btn:hover { border-color: var(--accent-dim); }
+.rating-btn.r1 { border-color: var(--error); }
+.rating-btn.r2 { border-color: var(--warning); }
+.rating-btn.r3 { border-color: var(--success); }
+
+.summary-card {
+  background: var(--bg-secondary); border-radius: var(--radius);
+  padding: 24px; text-align: center; border: 1px solid var(--border); margin-bottom: 20px;
+}
+.summary-score { font-size: 56px; font-weight: 800; color: var(--accent); }
+.summary-total { font-size: 16px; color: var(--text-secondary); margin-bottom: 16px; }
+.summary-row { display: flex; justify-content: space-around; margin-top: 16px; }
+.summary-item { text-align: center; }
+.summary-item-value { font-size: 20px; font-weight: 700; }
+.summary-item-label { font-size: 12px; color: var(--text-muted); }
+
+.summary-actions { display: flex; flex-direction: column; gap: 10px; }
+.action-btn {
+  padding: 14px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-secondary); color: var(--text-primary);
+  font-size: 15px; font-weight: 600; cursor: pointer; text-align: center;
+}
+.action-btn.primary { background: var(--accent); color: #000; border: none; }
+
+.dash-section { margin-bottom: 24px; }
+.dash-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
+.history-list { display: flex; flex-direction: column; gap: 8px; }
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: var(--bg-secondary); padding: 12px 14px; border-radius: 8px;
+  font-size: 13px; border: 1px solid var(--border);
+}
+.history-date { color: var(--text-muted); }
+.history-score { font-weight: 700; color: var(--accent); }
+
+.reset-btn {
+  margin-top: 30px; padding: 12px; border: 1px solid var(--error);
+  border-radius: var(--radius); background: transparent;
+  color: var(--error); font-size: 14px; cursor: pointer; width: 100%;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fadeIn 0.3s ease; }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+.shake { animation: shake 0.3s ease; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+@supports (padding-top: env(safe-area-inset-top)) {
+  .header { padding-top: calc(16px + env(safe-area-inset-top)); }
+  .screen { padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <button class="header-btn" id="backBtn" style="display:none" aria-label="Back">&#8592;</button>
+    <h1 id="headerTitle">Finance Quiz</h1>
+    <button class="header-btn" id="dashBtn" aria-label="Dashboard">&#9776;</button>
+  </div>
+
+  <div class="screen active" id="homeScreen">
+    <div class="streak-banner fade-in">
+      <div class="streak-number" id="streakCount">0</div>
+      <div class="streak-label" id="streakLabel">days streak</div>
+    </div>
+    <div class="stats-row fade-in">
+      <div class="stat-card">
+        <div class="stat-value" id="totalAnswered">0</div>
+        <div class="stat-label">total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="totalAccuracy">-%</div>
+        <div class="stat-label">accuracy</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="masteredCount">0</div>
+        <div class="stat-label">mastered</div>
+      </div>
+    </div>
+    <button class="review-btn" id="reviewBtn" disabled>
+      Review Due <span class="review-count" id="reviewCount">0</span>
+    </button>
+    <div class="module-list" id="moduleList"></div>
+  </div>
+
+  <div class="screen" id="quizScreen">
+    <div class="quiz-progress">
+      <div class="quiz-progress-bar"><div class="quiz-progress-fill" id="quizProgressFill"></div></div>
+      <span class="quiz-counter" id="quizCounter">1/10</span>
+    </div>
+    <div id="quizContent"></div>
+  </div>
+
+  <div class="screen" id="summaryScreen"></div>
+  <div class="screen" id="dashScreen"></div>
+</div>
+
+<script>
+'use strict';
+
+// ===== Constants & State =====
+const APP_KEY = 'finance_quiz_v1';
+const MODULES = [
+  { id: 1, title: 'Module 1', titleJa: '\u8CA1\u52D9\u8AF8\u8868\u306E\u57FA\u790E', desc: 'BS / PL / CF \u306E\u69CB\u9020\u3068\u8AAD\u307F\u65B9', file: 'module1_financial_statements.json' },
+  { id: 2, title: 'Module 2', titleJa: '\u8CA1\u52D9\u6307\u6A19\u30DE\u30B9\u30BF\u30FC', desc: 'ROE, PER, PBR, \u81EA\u5DF1\u8CC7\u672C\u6BD4\u7387 etc.', file: 'module2_financial_ratios.json' },
+  { id: 3, title: 'Module 3', titleJa: '\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u7406\u8AD6', desc: 'CAPM, WACC, \u30BF\u30FC\u30DF\u30CA\u30EB\u6210\u9577\u7387', file: 'module3_valuation_theory.json' },
+  { id: 4, title: 'Module 4', titleJa: '22\u306E\u30D0\u30EA\u30E5\u30A8\u30FC\u30B7\u30E7\u30F3\u30E2\u30C7\u30EB', desc: 'EPV, DCF, Graham, Piotroski etc.', file: 'module4_valuation_models.json' },
+  { id: 5, title: 'Module 5', titleJa: '\u5B9F\u8DF5\u6F14\u7FD2', desc: '\u5B9F\u30C7\u30FC\u30BF\u304B\u3089\u7406\u8AD6\u682A\u4FA1\u3092\u7B97\u51FA', file: 'module5_applied_exercises.json' }
+];
+
+const TYPE_LABELS = {
+  multiple_choice: '\u629E\u4E00\u554F\u984C',
+  fill_blank: '\u7A74\u57CB\u3081',
+  calculation: '\u8A08\u7B97\u554F\u984C',
+  true_false: '\u25CB\u00D7\u554F\u984C',
+  case_study: '\u30B1\u30FC\u30B9\u30B9\u30BF\u30C7\u30A3'
+};
+
+let state = loadState();
+let questionBank = {};
+let currentQuiz = null;
+
+function defaultState() {
+  return { streak: 0, lastStudyDate: null, history: [], srs: {} };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(APP_KEY);
+    return raw ? Object.assign(defaultState(), JSON.parse(raw)) : defaultState();
+  } catch (e) { return defaultState(); }
+}
+function saveState() { localStorage.setItem(APP_KEY, JSON.stringify(state)); }
+
+// ===== Streak =====
+function updateStreak() {
+  const today = new Date().toISOString().slice(0, 10);
+  if (state.lastStudyDate === today) return;
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  state.streak = (state.lastStudyDate === yesterday) ? state.streak + 1 : 1;
+  state.lastStudyDate = today;
+  saveState();
+}
+
+// ===== SRS (SM-2) =====
+function getSRS(qid) {
+  return state.srs[qid] || { ease: 2.5, interval: 0, nextReview: 0, reps: 0 };
+}
+function updateSRS(qid, rating) {
+  const s = getSRS(qid);
+  const quality = rating === 1 ? 1 : rating === 2 ? 3 : 5;
+  s.ease = Math.max(1.3, s.ease + (0.1 - (5 - quality) * (0.08 + (5 - quality) * 0.02)));
+  if (rating === 1) { s.reps = 0; s.interval = 1; }
+  else { s.reps++; s.interval = s.reps === 1 ? 1 : s.reps === 2 ? 3 : Math.round(s.interval * s.ease); }
+  s.nextReview = Date.now() + s.interval * 86400000;
+  state.srs[qid] = s;
+  saveState();
+}
+function getDueQuestions() {
+  const now = Date.now();
+  return Object.entries(state.srs).filter(([, s]) => s.nextReview <= now && s.reps > 0).map(([qid]) => qid);
+}
+function getMasteredCount() {
+  return Object.values(state.srs).filter(s => s.interval >= 21).length;
+}
+
+// ===== Load Questions =====
+async function loadModule(moduleId) {
+  const mod = MODULES.find(m => m.id === moduleId);
+  if (!mod || questionBank[moduleId]) return questionBank[moduleId] || [];
+  try {
+    const resp = await fetch('questions/' + mod.file);
+    const data = await resp.json();
+    questionBank[moduleId] = data.questions || data;
+    return questionBank[moduleId];
+  } catch (e) { console.error('Failed to load module ' + moduleId, e); return []; }
+}
+async function loadAllModules() {
+  await Promise.all(MODULES.map(m => loadModule(m.id)));
+}
+
+// ===== Safe DOM helpers =====
+function el(tag, attrs, children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    Object.entries(attrs).forEach(([k, v]) => {
+      if (k === 'className') node.className = v;
+      else if (k === 'textContent') node.textContent = v;
+      else if (k.startsWith('on')) node.addEventListener(k.slice(2).toLowerCase(), v);
+      else node.setAttribute(k, v);
+    });
+  }
+  if (children) {
+    if (typeof children === 'string') node.textContent = children;
+    else if (Array.isArray(children)) children.forEach(c => { if (c) node.appendChild(c); });
+    else node.appendChild(children);
+  }
+  return node;
+}
+function clearEl(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+// ===== Navigation =====
+function showScreen(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  const backBtn = document.getElementById('backBtn');
+  const dashBtn = document.getElementById('dashBtn');
+  const title = document.getElementById('headerTitle');
+  if (screenId === 'homeScreen') {
+    backBtn.style.display = 'none'; dashBtn.style.display = '';
+    title.textContent = 'Finance Quiz';
+  } else if (screenId === 'dashScreen') {
+    backBtn.style.display = ''; dashBtn.style.display = 'none';
+    title.textContent = 'Dashboard';
+    renderDashboard();
+  } else {
+    backBtn.style.display = ''; dashBtn.style.display = 'none';
+  }
+}
+
+document.getElementById('backBtn').addEventListener('click', function() {
+  if (currentQuiz && document.getElementById('quizScreen').classList.contains('active')) {
+    if (confirm('Are you sure you want to quit this quiz?')) {
+      currentQuiz = null; showScreen('homeScreen'); renderHome();
+    }
+  } else { showScreen('homeScreen'); renderHome(); }
+});
+document.getElementById('dashBtn').addEventListener('click', function() { showScreen('dashScreen'); });
+
+// ===== Home Screen =====
+function renderHome() {
+  const today = new Date().toISOString().slice(0, 10);
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const streakOk = state.lastStudyDate === today || state.lastStudyDate === yesterday;
+  document.getElementById('streakCount').textContent = streakOk ? state.streak : 0;
+
+  const totalAnswered = state.history.reduce(function(a, h) { return a + h.total; }, 0);
+  const totalCorrect = state.history.reduce(function(a, h) { return a + h.correct; }, 0);
+  document.getElementById('totalAnswered').textContent = totalAnswered;
+  document.getElementById('totalAccuracy').textContent = totalAnswered > 0 ? Math.round(totalCorrect / totalAnswered * 100) + '%' : '-%';
+  document.getElementById('masteredCount').textContent = getMasteredCount();
+
+  const dueIds = getDueQuestions();
+  document.getElementById('reviewCount').textContent = dueIds.length;
+  document.getElementById('reviewBtn').disabled = dueIds.length === 0;
+
+  const list = document.getElementById('moduleList');
+  clearEl(list);
+  MODULES.forEach(function(mod) {
+    const qs = questionBank[mod.id] || [];
+    const answered = qs.filter(function(q) { return !!state.srs[q.id]; }).length;
+    const pct = qs.length > 0 ? Math.round(answered / qs.length * 100) : 0;
+    const mastered = qs.filter(function(q) { return state.srs[q.id] && state.srs[q.id].interval >= 21; }).length;
+
+    var card = el('div', { className: 'module-card', onClick: function() { startModule(mod.id); } });
+
+    var header = el('div', { className: 'module-header' });
+    header.appendChild(el('span', { className: 'module-num' }, 'MODULE ' + mod.id));
+    var badge;
+    if (answered === 0) { badge = el('span', { className: 'module-badge badge-new' }, 'NEW'); }
+    else if (pct >= 100 && mastered === qs.length) { badge = el('span', { className: 'module-badge badge-done' }, 'DONE'); }
+    else { badge = el('span', { className: 'module-badge badge-progress' }, pct + '%'); }
+    header.appendChild(badge);
+    card.appendChild(header);
+
+    card.appendChild(el('div', { className: 'module-title' }, mod.titleJa));
+    card.appendChild(el('div', { className: 'module-desc' }, mod.desc));
+
+    var pb = el('div', { className: 'progress-bar' });
+    var pf = el('div', { className: 'progress-fill' });
+    pf.style.width = pct + '%';
+    pb.appendChild(pf);
+    card.appendChild(pb);
+
+    var ms = el('div', { className: 'module-stats' });
+    ms.appendChild(el('span', {}, answered + '/' + qs.length + ' answered'));
+    ms.appendChild(el('span', {}, mastered + ' mastered'));
+    card.appendChild(ms);
+
+    list.appendChild(card);
+  });
+}
+
+// ===== Start Quiz =====
+async function startModule(moduleId) {
+  const questions = await loadModule(moduleId);
+  if (questions.length === 0) { alert('No questions in this module yet.'); return; }
+  const now = Date.now();
+  var shuffled = questions.slice().sort(function() { return Math.random() - 0.5; });
+  shuffled.sort(function(a, b) {
+    var sa = state.srs[a.id], sb = state.srs[b.id];
+    if (!sa && sb) return -1;
+    if (sa && !sb) return 1;
+    if (sa && sb) return (sa.nextReview <= now ? -1 : 1) - (sb.nextReview <= now ? -1 : 1);
+    return 0;
+  });
+  currentQuiz = { moduleId: moduleId, questions: shuffled.slice(0, 10), index: 0, results: [] };
+  showScreen('quizScreen');
+  document.getElementById('headerTitle').textContent = MODULES.find(function(m) { return m.id === moduleId; }).titleJa;
+  renderQuestion();
+}
+
+async function startReview() {
+  var dueIds = getDueQuestions();
+  if (dueIds.length === 0) return;
+  await loadAllModules();
+  var allQs = []; Object.values(questionBank).forEach(function(qs) { allQs = allQs.concat(qs); });
+  var dueQs = allQs.filter(function(q) { return dueIds.indexOf(q.id) >= 0; }).sort(function() { return Math.random() - 0.5; }).slice(0, 10);
+  if (dueQs.length === 0) return;
+  currentQuiz = { moduleId: 0, questions: dueQs, index: 0, results: [] };
+  showScreen('quizScreen');
+  document.getElementById('headerTitle').textContent = 'Review';
+  renderQuestion();
+}
+document.getElementById('reviewBtn').addEventListener('click', startReview);
+
+// ===== Render Question =====
+var selectedOptionIdx = null;
+var selectedTF = null;
+
+function renderQuestion() {
+  var q = currentQuiz.questions[currentQuiz.index];
+  var total = currentQuiz.questions.length;
+  var idx = currentQuiz.index;
+
+  document.getElementById('quizProgressFill').style.width = (idx / total * 100) + '%';
+  document.getElementById('quizCounter').textContent = (idx + 1) + '/' + total;
+
+  var content = document.getElementById('quizContent');
+  clearEl(content);
+  selectedOptionIdx = null;
+  selectedTF = null;
+
+  var typeLabel = TYPE_LABELS[q.type] || q.type;
+  var diffStars = '';
+  for (var i = 0; i < (q.difficulty || 1); i++) diffStars += '\u2605';
+  content.appendChild(el('span', { className: 'quiz-type-badge' }, typeLabel + ' ' + diffStars));
+
+  var card = el('div', { className: 'question-card fade-in' });
+  card.appendChild(el('div', { className: 'question-text' }, q.question));
+  if (q.context) card.appendChild(el('div', { className: 'question-context' }, q.context));
+  if (q.hint) {
+    var hintText = el('div', { className: 'hint-text' }, q.hint);
+    hintText.style.display = 'none';
+    var hintBtn = el('button', { className: 'hint-btn', onClick: function() { hintText.style.display = 'block'; hintBtn.style.display = 'none'; } }, 'Hint');
+    card.appendChild(hintBtn);
+    card.appendChild(hintText);
+  }
+  content.appendChild(card);
+
+  if (q.type === 'multiple_choice') buildMultipleChoice(content, q);
+  else if (q.type === 'calculation') buildCalculation(content, q);
+  else if (q.type === 'fill_blank') buildFillBlank(content, q);
+  else if (q.type === 'true_false') buildTrueFalse(content, q);
+  else if (q.type === 'case_study') buildCaseStudy(content, q);
+}
+
+function buildMultipleChoice(container, q) {
+  var list = el('div', { className: 'options-list' });
+  var submitBtn = el('button', { className: 'submit-btn', disabled: 'disabled' }, 'Answer');
+  q.options.forEach(function(opt, i) {
+    var btn = el('button', { className: 'option-btn', onClick: function() {
+      list.querySelectorAll('.option-btn').forEach(function(b) { b.classList.remove('selected'); });
+      btn.classList.add('selected');
+      selectedOptionIdx = i;
+      submitBtn.disabled = false;
+    }}, opt);
+    list.appendChild(btn);
+  });
+  container.appendChild(list);
+  submitBtn.addEventListener('click', function() {
+    var correct = selectedOptionIdx === q.answer;
+    list.querySelectorAll('.option-btn').forEach(function(btn, i) {
+      btn.disabled = true;
+      if (i === q.answer) btn.classList.add('correct');
+      if (i === selectedOptionIdx && !correct) btn.classList.add('wrong');
+    });
+    submitBtn.style.display = 'none';
+    showResult(container, correct, q, null);
+  });
+  container.appendChild(submitBtn);
+}
+
+function buildCalculation(container, q) {
+  var group = el('div', { className: 'answer-input-group' });
+  var input = el('input', { className: 'answer-input', type: 'number', step: 'any', placeholder: 'Answer' });
+  group.appendChild(input);
+  if (q.unit) group.appendChild(el('span', { className: 'answer-unit' }, q.unit));
+  container.appendChild(group);
+
+  var submitBtn = el('button', { className: 'submit-btn' }, 'Answer');
+  function doSubmit() {
+    var userVal = parseFloat(input.value);
+    if (isNaN(userVal)) return;
+    var tol = q.tolerance || 0.01;
+    var correct = Math.abs(userVal - q.answer) <= tol + Math.abs(q.answer) * 0.001;
+    input.classList.add(correct ? 'correct' : 'wrong');
+    input.disabled = true;
+    submitBtn.style.display = 'none';
+    showResult(container, correct, q, userVal);
+  }
+  input.addEventListener('keydown', function(e) { if (e.key === 'Enter') doSubmit(); });
+  submitBtn.addEventListener('click', doSubmit);
+  container.appendChild(submitBtn);
+}
+
+function buildFillBlank(container, q) {
+  var formula = el('div', { className: 'formula-display' });
+  var parts = q.formula ? q.formula.split('___') : ['___'];
+  var inputs = [];
+  parts.forEach(function(part, i) {
+    formula.appendChild(document.createTextNode(part));
+    if (i < parts.length - 1) {
+      var inp = el('input', { className: 'blank-input', type: 'text' });
+      inputs.push(inp);
+      formula.appendChild(inp);
+    }
+  });
+  container.appendChild(formula);
+
+  var submitBtn = el('button', { className: 'submit-btn' }, 'Answer');
+  submitBtn.addEventListener('click', function() {
+    var answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+    var allCorrect = true;
+    answers.forEach(function(ans, i) {
+      if (!inputs[i]) return;
+      var userVal = inputs[i].value.trim().toLowerCase();
+      var expected = String(ans).toLowerCase();
+      var ok = userVal === expected || (parseFloat(userVal) === parseFloat(expected) && !isNaN(parseFloat(userVal)));
+      if (!ok) allCorrect = false;
+      inputs[i].style.color = ok ? 'var(--success)' : 'var(--error)';
+      inputs[i].disabled = true;
+      if (!ok) { inputs[i].value = ans; inputs[i].style.color = 'var(--success)'; }
+    });
+    submitBtn.style.display = 'none';
+    showResult(container, allCorrect, q, null);
+  });
+  container.appendChild(submitBtn);
+}
+
+function buildTrueFalse(container, q) {
+  var tfDiv = el('div', { className: 'tf-buttons' });
+  var submitBtn = el('button', { className: 'submit-btn', disabled: 'disabled' }, 'Answer');
+  var trueBtn = el('button', { className: 'tf-btn', onClick: function() {
+    trueBtn.classList.add('selected'); falseBtn.classList.remove('selected');
+    selectedTF = true; submitBtn.disabled = false;
+  }}, '\u25CB True');
+  var falseBtn = el('button', { className: 'tf-btn', onClick: function() {
+    falseBtn.classList.add('selected'); trueBtn.classList.remove('selected');
+    selectedTF = false; submitBtn.disabled = false;
+  }}, '\u00D7 False');
+  tfDiv.appendChild(trueBtn);
+  tfDiv.appendChild(falseBtn);
+  container.appendChild(tfDiv);
+
+  var reasonInput = el('textarea', { className: 'reason-textarea', placeholder: 'Reason (optional)' });
+  container.appendChild(reasonInput);
+
+  submitBtn.addEventListener('click', function() {
+    var correct = selectedTF === q.answer;
+    trueBtn.disabled = true; falseBtn.disabled = true;
+    if (q.answer === true) trueBtn.classList.add('correct');
+    else falseBtn.classList.add('correct');
+    if (selectedTF === true && !correct) trueBtn.classList.add('wrong');
+    if (selectedTF === false && !correct) falseBtn.classList.add('wrong');
+    submitBtn.style.display = 'none';
+    showResult(container, correct, q, reasonInput.value);
+  });
+  container.appendChild(submitBtn);
+}
+
+function buildCaseStudy(container, q) {
+  var group = el('div', { className: 'answer-input-group' });
+  var input;
+  if (q.answer_type === 'number') {
+    input = el('input', { className: 'answer-input', type: 'number', step: 'any', placeholder: 'Answer' });
+    group.appendChild(input);
+    if (q.unit) group.appendChild(el('span', { className: 'answer-unit' }, q.unit));
+  } else {
+    input = el('textarea', { className: 'reason-textarea', placeholder: 'Your answer' });
+    input.style.minHeight = '100px';
+    group.appendChild(input);
+  }
+  container.appendChild(group);
+
+  var submitBtn = el('button', { className: 'submit-btn' }, 'Answer');
+  submitBtn.addEventListener('click', function() {
+    var userAnswer, correct;
+    if (q.answer_type === 'number') {
+      userAnswer = parseFloat(input.value);
+      var tol = q.tolerance || 0.5;
+      correct = !isNaN(userAnswer) && Math.abs(userAnswer - q.answer) <= tol + Math.abs(q.answer) * 0.001;
+      input.classList.add(correct ? 'correct' : 'wrong');
+    } else {
+      userAnswer = input.value;
+      correct = null;
+    }
+    input.disabled = true;
+    submitBtn.style.display = 'none';
+    showResult(container, correct, q, userAnswer);
+  });
+  container.appendChild(submitBtn);
+}
+
+// ===== Show Result =====
+function showResult(container, correct, q, userAnswer) {
+  var isTextCase = q.type === 'case_study' && q.answer_type === 'text';
+  var resultCard = el('div', { className: 'result-card fade-in' });
+
+  var icon = el('div', { className: 'result-icon' });
+  var label = el('div', { className: 'result-label' });
+  if (isTextCase) {
+    icon.textContent = '\uD83D\uDCDD';
+    label.textContent = 'Self-evaluate';
+    label.style.color = 'var(--accent)';
+  } else if (correct) {
+    icon.textContent = '\u2713';
+    label.className = 'result-label result-correct';
+    label.textContent = 'Correct!';
+  } else {
+    icon.textContent = '\u2717';
+    label.className = 'result-label result-wrong';
+    label.textContent = 'Incorrect';
+  }
+  resultCard.appendChild(icon);
+  resultCard.appendChild(label);
+
+  var expBox = el('div', { className: 'explanation-box' });
+  if (q.type === 'calculation' || (q.type === 'case_study' && q.answer_type === 'number')) {
+    var ansLine = el('strong', {}, 'Answer: ' + q.answer + (q.unit ? ' ' + q.unit : ''));
+    expBox.appendChild(ansLine);
+    expBox.appendChild(el('br'));
+    expBox.appendChild(el('br'));
+  } else if (q.type === 'true_false') {
+    expBox.appendChild(el('strong', {}, 'Answer: ' + (q.answer ? '\u25CB True' : '\u00D7 False')));
+    expBox.appendChild(el('br'));
+    expBox.appendChild(el('br'));
+  } else if (q.type === 'fill_blank') {
+    var ans = Array.isArray(q.answer) ? q.answer.join(', ') : q.answer;
+    expBox.appendChild(el('strong', {}, 'Answer: ' + ans));
+    expBox.appendChild(el('br'));
+    expBox.appendChild(el('br'));
+  }
+  if (q.explanation) expBox.appendChild(document.createTextNode(q.explanation));
+  if (q.type === 'case_study' && q.answer_type === 'text' && q.model_answer) {
+    expBox.appendChild(el('br'));
+    expBox.appendChild(el('br'));
+    expBox.appendChild(el('strong', {}, 'Model answer:'));
+    expBox.appendChild(el('br'));
+    expBox.appendChild(document.createTextNode(q.model_answer));
+  }
+  resultCard.appendChild(expBox);
+
+  if (userAnswer !== null && userAnswer !== undefined) {
+    if (q.type === 'true_false' && typeof userAnswer === 'string' && userAnswer.length > 0) {
+      var ya = el('div', { className: 'your-answer' });
+      ya.appendChild(el('strong', {}, 'Your reasoning: '));
+      ya.appendChild(document.createTextNode(userAnswer));
+      resultCard.appendChild(ya);
+    } else if (q.type === 'case_study' && q.answer_type === 'text') {
+      var ya2 = el('div', { className: 'your-answer' });
+      ya2.appendChild(el('strong', {}, 'Your answer: '));
+      ya2.appendChild(document.createTextNode(String(userAnswer)));
+      resultCard.appendChild(ya2);
+    }
+  }
+  container.appendChild(resultCard);
+
+  var ratingGroup = el('div', { className: 'rating-group' });
+  [
+    { cls: 'rating-btn r1', text: 'Hard\nReview soon', rating: 1 },
+    { cls: 'rating-btn r2', text: 'OK\nGot it', rating: 2 },
+    { cls: 'rating-btn r3', text: 'Easy\nMastered', rating: 3 }
+  ].forEach(function(r) {
+    var btn = el('button', { className: r.cls, onClick: function() { rateAndNext(r.rating); } });
+    r.text.split('\n').forEach(function(line, i) {
+      if (i > 0) btn.appendChild(el('br'));
+      btn.appendChild(document.createTextNode(line));
+    });
+    ratingGroup.appendChild(btn);
+  });
+  container.appendChild(ratingGroup);
+
+  currentQuiz.results.push({ qid: q.id, correct: isTextCase ? null : correct });
+  resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function rateAndNext(rating) {
+  var q = currentQuiz.questions[currentQuiz.index];
+  updateSRS(q.id, rating);
+  updateStreak();
+  currentQuiz.index++;
+  if (currentQuiz.index >= currentQuiz.questions.length) {
+    showSummary();
+  } else {
+    renderQuestion();
+    document.getElementById('quizScreen').scrollTo(0, 0);
+  }
+}
+
+// ===== Summary =====
+function showSummary() {
+  var results = currentQuiz.results;
+  var total = results.length;
+  var correct = results.filter(function(r) { return r.correct === true; }).length;
+  var selfEval = results.filter(function(r) { return r.correct === null; }).length;
+  var wrong = total - correct - selfEval;
+
+  state.history.push({
+    date: new Date().toISOString().slice(0, 10),
+    moduleId: currentQuiz.moduleId,
+    correct: correct, total: total
+  });
+  if (state.history.length > 100) state.history = state.history.slice(-100);
+  saveState();
+
+  var modName = currentQuiz.moduleId === 0 ? 'Review' : MODULES.find(function(m) { return m.id === currentQuiz.moduleId; }).titleJa;
+  var screen = document.getElementById('summaryScreen');
+  clearEl(screen);
+
+  var card = el('div', { className: 'summary-card fade-in' });
+  card.appendChild(el('div', { style: 'font-size:14px;color:var(--text-muted);margin-bottom:8px' }, modName));
+  card.appendChild(el('div', { className: 'summary-score' }, correct + '/' + total));
+  card.appendChild(el('div', { className: 'summary-total' }, 'Correct answers'));
+
+  var row = el('div', { className: 'summary-row' });
+  [[correct, 'var(--success)', 'Correct'], [wrong, 'var(--error)', 'Wrong'], [selfEval, 'var(--accent)', 'Self-eval']].forEach(function(item) {
+    var si = el('div', { className: 'summary-item' });
+    var sv = el('div', { className: 'summary-item-value' }, String(item[0]));
+    sv.style.color = item[1];
+    si.appendChild(sv);
+    si.appendChild(el('div', { className: 'summary-item-label' }, item[2]));
+    row.appendChild(si);
+  });
+  card.appendChild(row);
+  screen.appendChild(card);
+
+  var actions = el('div', { className: 'summary-actions fade-in' });
+  var newSetBtn = el('button', { className: 'action-btn', onClick: function() { startModule(currentQuiz.moduleId); } }, 'New set');
+  var homeBtn = el('button', { className: 'action-btn', onClick: function() { currentQuiz = null; showScreen('homeScreen'); renderHome(); } }, 'Home');
+  actions.appendChild(newSetBtn);
+  actions.appendChild(homeBtn);
+  screen.appendChild(actions);
+
+  showScreen('summaryScreen');
+  document.getElementById('headerTitle').textContent = 'Result';
+  currentQuiz = null;
+}
+
+// ===== Dashboard =====
+function renderDashboard() {
+  var screen = document.getElementById('dashScreen');
+  clearEl(screen);
+
+  // Module progress
+  var sec1 = el('div', { className: 'dash-section fade-in' });
+  sec1.appendChild(el('div', { className: 'dash-title' }, 'Module Progress'));
+  var mList = el('div', { className: 'history-list' });
+  MODULES.forEach(function(mod) {
+    var qs = questionBank[mod.id] || [];
+    var answered = qs.filter(function(q) { return !!state.srs[q.id]; }).length;
+    var mastered = qs.filter(function(q) { return state.srs[q.id] && state.srs[q.id].interval >= 21; }).length;
+    var item = el('div', { className: 'history-item' });
+    item.appendChild(el('span', {}, 'M' + mod.id + ': ' + mod.titleJa));
+    item.appendChild(el('span', {}, answered + '/' + qs.length + ' | ' + mastered + ' mastered'));
+    mList.appendChild(item);
+  });
+  sec1.appendChild(mList);
+  screen.appendChild(sec1);
+
+  // Recent history
+  var sec2 = el('div', { className: 'dash-section fade-in' });
+  sec2.appendChild(el('div', { className: 'dash-title' }, 'Recent History'));
+  var hList = el('div', { className: 'history-list' });
+  var recent = state.history.slice(-10).reverse();
+  if (recent.length === 0) {
+    hList.appendChild(el('div', { style: 'color:var(--text-muted)' }, 'No history yet'));
+  } else {
+    recent.forEach(function(h) {
+      var modName = h.moduleId === 0 ? 'Review' : 'M' + h.moduleId;
+      var item = el('div', { className: 'history-item' });
+      item.appendChild(el('span', { className: 'history-date' }, h.date));
+      item.appendChild(el('span', {}, modName));
+      item.appendChild(el('span', { className: 'history-score' }, h.correct + '/' + h.total));
+      hList.appendChild(item);
+    });
+  }
+  sec2.appendChild(hList);
+  screen.appendChild(sec2);
+
+  // SRS stats
+  var sec3 = el('div', { className: 'dash-section fade-in' });
+  sec3.appendChild(el('div', { className: 'dash-title' }, 'SRS Stats'));
+  var sRow = el('div', { className: 'stats-row' });
+  [[Object.keys(state.srs).length, 'Seen'], [getDueQuestions().length, 'Due'], [getMasteredCount(), 'Mastered']].forEach(function(s) {
+    var sc = el('div', { className: 'stat-card' });
+    sc.appendChild(el('div', { className: 'stat-value' }, String(s[0])));
+    sc.appendChild(el('div', { className: 'stat-label' }, s[1]));
+    sRow.appendChild(sc);
+  });
+  sec3.appendChild(sRow);
+  screen.appendChild(sec3);
+
+  var resetBtn = el('button', { className: 'reset-btn', onClick: function() {
+    if (confirm('Are you sure you want to reset all progress data? This cannot be undone.')) {
+      state = defaultState(); saveState(); renderHome(); showScreen('homeScreen');
+    }
+  }}, 'Reset All Data');
+  screen.appendChild(resetBtn);
+}
+
+// ===== PWA =====
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(function() {});
+}
+
+// ===== Init =====
+(async function init() {
+  await loadAllModules();
+  renderHome();
+})();
+</script>
+</body>
+</html>
